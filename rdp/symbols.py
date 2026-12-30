@@ -254,10 +254,11 @@ class Sequence(CompoundSymbol):
 
 
 class Repeat(Symbol):
-    def __init__(self, symbol, min_matches=0):
+    def __init__(self, symbol, min_matches=0, max_matches=None):
         super().__init__()
         self.symbol = to_symbol(symbol)
         self.min_matches = min_matches
+        self.max_matches = max_matches
 
     def __iter__(self):
         yield self.symbol
@@ -272,7 +273,7 @@ class Repeat(Symbol):
     def __call__(self, parser):
         node = parser.node(self)
         n = 0
-        while True:
+        while self.max_matches is None or n < self.max_matches:
             try:
                 child = yield self.symbol
                 n += 1
@@ -280,7 +281,7 @@ class Repeat(Symbol):
             except ParseError:
                 break
         if n < self.min_matches:
-            raise ParseError("too few {0}".format(self.symbol))
+            raise ParseError("too few {0}".format(self.symbol), parser.offset)
         yield node
 
     def apply_transform(self, node):
@@ -299,7 +300,9 @@ def repeat(symbol, separator=None, leading=False, trailing=False, min_matches=0)
         r = flatten(r) + Optional(separator)
     if min_matches > 0:
         return r
-    return flatten(r) | drop(epsilon)
+    # The inner sequence already consumes the entire separated list.
+    # Keep Repeat's list transform and unary + without matching a second list.
+    return Repeat(flatten(r), max_matches=1)
 
 
 class SymbolWrapper(Symbol):

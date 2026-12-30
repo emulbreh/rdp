@@ -29,6 +29,10 @@ class GrammarFormatter:
         return '({0})?'.format(self.format_symbol(optional.symbol))
 
     def format_repeat(self, repeat):
+        if repeat.max_matches == 1:
+            if repeat.min_matches == 0:
+                return self.format_optional(repeat)
+            return self.format_symbol(repeat.symbol)
         if repeat.min_matches == 0:
             return '{{{0}}}'.format(self.format_symbol(repeat.symbol))
         elif repeat.min == 1:

@@ -7,6 +7,15 @@ from rdp import builtins
 
 
 class FormatterTest(unittest.TestCase):
+    def test_separated_repeat(self):
+        g = GrammarBuilder()
+        g.items = repeat('A', separator=',')
+        g.required = +repeat('B', separator=',')
+        self.assertEqual(GrammarFormatter()(g(start=g.items)), textwrap.dedent("""
+            items     ::=  ('A', {',', 'A'})?
+            required  ::=  'B', {',', 'B'}
+        """).strip())
+
     def test_default_format(self):
         g = GrammarBuilder()
         g.string = builtins.double_quoted_string

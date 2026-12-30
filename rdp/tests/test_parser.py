@@ -55,6 +55,27 @@ class SequenceParserTest(ParserTestCase):
 
 
 class RepeatWithSeparatorParserTest(ParserTestCase):
+    def test_transform_receives_all_items(self):
+        g = GrammarBuilder()
+        g.number = Regexp(r'\d+') >= int
+        g.seq = repeat(g.number, separator=drop(',')) >= tuple
+        grammar = g(start=g.seq)
+        self.assertEqual(grammar.parse('1,2,3').transform(), (1, 2, 3))
+        self.assertEqual(grammar.parse('').transform(), ())
+
+    def test_missing_separator(self):
+        with self.assertRaises(ParseError):
+            self.parse('AB')
+
+    def test_nonempty_transform(self):
+        g = GrammarBuilder()
+        g.number = Regexp(r'\d+') >= int
+        g.seq = +repeat(g.number, separator=drop(',')) >= sum
+        grammar = g(start=g.seq)
+        self.assertEqual(grammar.parse('1,2,3').transform(), 6)
+        with self.assertRaises(ParseError):
+            grammar.parse('')
+
     def setUp(self):
         super().setUp()
         g = GrammarBuilder()
